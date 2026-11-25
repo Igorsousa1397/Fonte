@@ -588,13 +588,35 @@
     const n={ todos:BATISMO.length, pendente:comp.length-pagos, pago:pagos, usar:BATISMO.length-comp.length };
     const ft=(k,t)=>'<button class="subtab'+(bxFiltro===k?' on':'')+'" data-bxf="'+k+'">'+t+' ('+n[k]+')</button>';
     html+='<div class="subtabs">'+ft('todos','Todos')+ft('pendente','Pagamento pendente')+ft('pago','Pagos')+ft('usar','Sem compra de camiseta')+'</div>'+
-      '<div style="margin-bottom:16px"><input id="bxBusca" type="search" placeholder="Buscar por nome ou telefone" value="'+esc(bxBusca)+'" style="background:var(--breu);border:var(--borda);border-radius:var(--raio-sm);padding:9px 12px;color:var(--luz);font-family:inherit;font-size:.88rem;width:100%;max-width:420px"></div>'+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px"><input id="bxBusca" type="search" placeholder="Buscar por nome ou telefone" value="'+esc(bxBusca)+'" style="background:var(--breu);border:var(--borda);border-radius:var(--raio-sm);padding:9px 12px;color:var(--luz);font-family:inherit;font-size:.88rem;flex:1 1 240px;max-width:420px">'+
+        '<button class="mini-btn go" id="bxPdf" style="margin-left:auto">'+PDF_SVG+'Exportar PDF</button></div>'+
       '<div id="bxLista"></div>';
     $('#view').innerHTML=html;
     renderBatismoLista();
     $$('#view [data-bxf]').forEach(b=> b.onclick=()=>{ bxFiltro=b.dataset.bxf; $$('#view [data-bxf]').forEach(x=>x.classList.toggle('on',x===b)); renderBatismoLista(); });
     const _bb=$('#bxBusca'); _bb.oninput=()=>{ bxBusca=_bb.value; clearTimeout(window._bxT); window._bxT=setTimeout(renderBatismoLista,150); };
+    $('#bxPdf').onclick=exportarBatismoPdf;
     carregarPaginaBatismo();
+  }
+
+  // PDF com todos os inscritos do batismo (sem filtro): nome, tamanho da camiseta e se vai usar a própria ou comprou
+  function exportarBatismoPdf(){
+    if(!BATISMO.length){ alert('Nenhuma inscrição ainda.'); return; }
+    const lista=BATISMO.slice().sort((a,b)=>String(a.nome||'').localeCompare(String(b.nome||''),'pt'));
+    const comp=lista.filter(i=>i.camiseta_opcao==='comprar');
+    const tam={}; comp.forEach(i=>{ const t=String(i.camiseta_numero||'—').trim()||'—'; tam[t]=(tam[t]||0)+1; });
+    const ordem=['PP','P','M','G','GG','XG','XGG','EXG'];
+    const tams=Object.keys(tam).sort((a,b)=>{ const x=ordem.indexOf(a.toUpperCase()), y=ordem.indexOf(b.toUpperCase()); return (x<0?99:x)-(y<0?99:y)||a.localeCompare(b,'pt'); });
+    const intro=comp.length?'<p style="font-size:9.5pt;margin:14px 0 4px;color:#33373b"><b>Camisetas compradas por tamanho:</b> '+tams.map(t=>esc(t)+': '+tam[t]).join(' · ')+'</p>':'';
+    const corpo=intro+secoesPdf([['Inscritos no batismo',lista]],'inscrito',
+      '<th class="c-n">#</th><th>Nome</th><th>Camiseta</th><th>Usar ou comprou</th>',
+      (i,n)=>'<td class="c-n">'+(n+1)+'</td><td><b>'+esc(i.nome)+'</b></td><td>'+(esc(i.camiseta_numero)||'—')+'</td><td>'+(i.camiseta_opcao==='comprar'?'Comprou':'Vai usar a própria')+'</td>');
+    abrirRelatorioPdf({
+      arquivo:'Batismo-inscritos',
+      titulo:'Inscritos no batismo',
+      resumo:[['inscritos',lista.length],['compraram camiseta',comp.length],['vão usar a própria',lista.length-comp.length]],
+      corpo:corpo
+    });
   }
 
   // lista de inscritos com o filtro (situação do pagamento) e a busca (nome ou telefone)
