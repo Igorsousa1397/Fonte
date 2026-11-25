@@ -116,6 +116,8 @@
   .card .rot{font-size:.82rem;color:var(--cinza)}
   .card .num{font-family:var(--display);font-weight:700;font-size:1.9rem;line-height:1.1;margin-top:4px}
   .card .num.agua{color:var(--agua)}
+  .card .num.ok{color:var(--ok)}
+  .card .num.aviso{color:var(--aviso)}
 
   .secbox{border:var(--borda);border-radius:var(--raio);background:var(--grafite);margin:8px 0 22px;overflow:hidden}
   .secbox>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:15px 18px;font-size:.82rem;color:var(--cinza);font-weight:600;letter-spacing:.06em;text-transform:uppercase;user-select:none}
@@ -556,8 +558,10 @@
     if(view==='validar') renderValidar();
   }
 
-  const card=(rot,num,agua)=>'<div class="card"><div class="rot">'+rot+'</div><div class="num'+(agua?' agua':'')+'">'+num+'</div></div>';
+  // cor do número: true = água, ou o nome da classe ('ok' verde, 'aviso' amarelo)
+  const card=(rot,num,cor)=>'<div class="card"><div class="rot">'+rot+'</div><div class="num'+(cor===true?' agua':cor?' '+cor:'')+'">'+num+'</div></div>';
 
+  let bxFiltro='todos', bxBusca='';
   function renderBatismo(){
     $('#titulo').textContent=PERFIL.batismoSoPagina?'Batismo':'Inscrições de Batismo';
     const comp=BATISMO.filter(i=>i.camiseta_opcao==='comprar');
@@ -565,10 +569,9 @@
     const brl=v=>'R$ '+v.toFixed(2).replace('.',',');
     let html=PERFIL.batismoSoPagina?'':'<div class="cards">'+
       card('Total de inscrições',BATISMO.length,true)+
-      card('Comprando camiseta',comp.length)+
-      card('Só no batismo',BATISMO.length-comp.length)+
-      card('Camisetas · a receber',brl(comp.length*VALOR_CAMISETA))+
-      card('Camisetas · recebido',brl(pagos*VALOR_CAMISETA))+
+      card('Camisetas · total',brl(comp.length*VALOR_CAMISETA))+
+      card('Camisetas · a receber',brl((comp.length-pagos)*VALOR_CAMISETA),'aviso')+
+      card('Camisetas · recebido',brl(pagos*VALOR_CAMISETA),'ok')+
     '</div>';
     html+='<details class="secbox" id="bxPagina"><summary><span>Página de inscrição</span><span class="cnt" id="bxResumo">foto e data</span><span class="chev">▾</span></summary>'+
       '<p class="view-sub">Foto e data que aparecem no topo da página de inscrição do batismo.</p>'+
@@ -582,15 +585,38 @@
         '</div></div></details>';
     if(PERFIL.batismoSoPagina){ $('#view').innerHTML=html; $('#bxPagina').open=true; carregarPaginaBatismo(); return; }
     if(!BATISMO.length){ html+='<div class="tabela"><div class="vazio">Nenhuma inscrição ainda.</div></div>'; $('#view').innerHTML=html; carregarPaginaBatismo(); return; }
-    html+='<div class="tabela batismo"><div class="lin cab"><span>Nome</span><span>Célula</span><span>Telefone</span><span>Camiseta</span><span>Pagamento</span></div>';
-    BATISMO.forEach(i=>{
+    const n={ todos:BATISMO.length, pendente:comp.length-pagos, pago:pagos, usar:BATISMO.length-comp.length };
+    const ft=(k,t)=>'<button class="subtab'+(bxFiltro===k?' on':'')+'" data-bxf="'+k+'">'+t+' ('+n[k]+')</button>';
+    html+='<div class="subtabs">'+ft('todos','Todos')+ft('pendente','Pagamento pendente')+ft('pago','Pagos')+ft('usar','Sem compra de camiseta')+'</div>'+
+      '<div style="margin-bottom:16px"><input id="bxBusca" type="search" placeholder="Buscar por nome ou telefone" value="'+esc(bxBusca)+'" style="background:var(--breu);border:var(--borda);border-radius:var(--raio-sm);padding:9px 12px;color:var(--luz);font-family:inherit;font-size:.88rem;width:100%;max-width:420px"></div>'+
+      '<div id="bxLista"></div>';
+    $('#view').innerHTML=html;
+    renderBatismoLista();
+    $$('#view [data-bxf]').forEach(b=> b.onclick=()=>{ bxFiltro=b.dataset.bxf; $$('#view [data-bxf]').forEach(x=>x.classList.toggle('on',x===b)); renderBatismoLista(); });
+    const _bb=$('#bxBusca'); _bb.oninput=()=>{ bxBusca=_bb.value; clearTimeout(window._bxT); window._bxT=setTimeout(renderBatismoLista,150); };
+    carregarPaginaBatismo();
+  }
+
+  // lista de inscritos com o filtro (situação do pagamento) e a busca (nome ou telefone)
+  function renderBatismoLista(){
+    const el=$('#bxLista'); if(!el) return;
+    const q=norm(bxBusca), dig=bxBusca.replace(/\D/g,'');
+    const lista=BATISMO.filter(i=>{
+      const comprou=i.camiseta_opcao==='comprar', pago=i.pagamento_status==='aprovado';
+      if(bxFiltro==='pendente'&&!(comprou&&!pago)) return false;
+      if(bxFiltro==='pago'&&!(comprou&&pago)) return false;
+      if(bxFiltro==='usar'&&comprou) return false;
+      if(!q) return true;
+      return norm(i.nome).includes(q) || (dig.length>=3 && String(i.telefone||'').replace(/\D/g,'').includes(dig));
+    });
+    if(!lista.length){ el.innerHTML='<div class="tabela"><div class="vazio">Nenhuma inscrição '+(q?'encontrada para essa busca':'neste filtro')+'.</div></div>'; return; }
+    let html='<div class="tabela batismo"><div class="lin cab"><span>Nome</span><span>Célula</span><span>Telefone</span><span>Camiseta</span><span>Pagamento</span></div>';
+    lista.forEach(i=>{
       const pg=i.pagamento_status==='aprovado'?'<span class="pill ok">Pago</span>':i.pagamento_status==='pendente'?'<span class="pill pend">Pendente</span>':'<span class="pill na">—</span>';
       const cam=i.camiseta_opcao==='comprar'?('Comprar · '+esc(i.camiseta_numero)):(esc(i.camiseta_numero)+' (usar)');
       html+='<div class="lin"><span class="col" data-l="Nome">'+esc(i.nome)+'<span class="sub">'+dataBR(i.created_at)+'</span></span><span class="col" data-l="Célula">'+esc(celNome(i.celula))+'</span><span class="col" data-l="Telefone">'+(telWa(i.telefone,msgCobranca(i))||esc(i.telefone)||'—')+'</span><span class="col" data-l="Camiseta">'+cam+'</span><span class="col" data-l="Pagamento">'+pg+'</span></div>';
     });
-    html+='</div>';
-    $('#view').innerHTML=html;
-    carregarPaginaBatismo();
+    el.innerHTML=html+'</div>';
   }
 
   // camiseta comprada e ainda não paga: o WhatsApp já abre com a cobrança e o link de pagamento desta inscrição
