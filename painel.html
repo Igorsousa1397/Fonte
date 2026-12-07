@@ -1479,7 +1479,7 @@ ${serve ? `
   let BANNERS=[];
   // banners recorrentes (coluna `auto`): a data é calculada pelo site
   const AUTO_ORDEM=['agenda','quarta','domingo','ceia'];
-  const AUTO_QUANDO={agenda:'Eventos com destaque do mês, direto da agenda',quarta:'Toda próxima quarta',domingo:'Todo próximo domingo',ceia:'Primeiro domingo do mês'};
+  const AUTO_QUANDO={agenda:'Eventos com destaque do mês, direto da agenda',quarta:'Toda próxima quarta',domingo:'Todo próximo domingo',ceia:'Segundo domingo do mês'};
   const dataCurta=iso=>iso?String(iso).split('-').reverse().join('/'):'';
   async function renderBanners(){
     $('#titulo').textContent='Banners do site';
@@ -2332,7 +2332,7 @@ ${serve ? `
     const fim=new Date(ESC.ano, ESC.mes+1, 0).getDate(), lista=[];
     for(let d=1; d<=fim; d++){
       const iso=escIso(ESC.ano,ESC.mes,d), w=new Date(ESC.ano,ESC.mes,d).getDay();
-      if(w===0){ const t=d<=7?'Domingo de Ceia':'Culto da Família'; lista.push({data:iso,hora:'10h',titulo:t},{data:iso,hora:'18h30',titulo:t}); }
+      if(w===0){ const ceia=iso>='2026-12'?d>=8&&d<=14:d<=7, t=ceia?'Domingo de Ceia':'Culto da Família';   // Ceia: 2º domingo a partir de dez/2026 lista.push({data:iso,hora:'10h',titulo:t},{data:iso,hora:'18h30',titulo:t}); }
       if(w===3) lista.push({data:iso,hora:'20h',titulo:'Quarta Profética'});
     }
     const vistos=new Set(lista.map(escChave));

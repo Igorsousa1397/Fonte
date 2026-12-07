@@ -1085,7 +1085,8 @@ function gerarFixos(){
   for(let dt=new Date(HOJE);dt<=fim;dt.setDate(dt.getDate()+1)){
     const s=iso(dt),w=dt.getDay();
     if(ocupado(s))continue;
-    if(w===0){const ceia=dt.getDate()<=7;AGENDA.push({inicio:s,dow:'Dom',titulo:ceia?'Domingo de Ceia':'Culto da Família',tipo:'culto',hora:'10h · 18h30',fixo:true,banner:ceia});}
+    if(w===0){const n=dt.getDate(),ceia=s>='2026-12'?n>=8&&n<=14:n<=7;   // Ceia: 1º domingo até nov/2026; a partir de dez/2026, 2º domingo do mês
+      AGENDA.push({inicio:s,dow:'Dom',titulo:ceia?'Domingo de Ceia':'Culto da Família',tipo:'culto',hora:'10h · 18h30',fixo:true,banner:ceia});}
     else if(w===3)AGENDA.push({inicio:s,dow:'Qua',titulo:'Quarta Profética',tipo:'culto',hora:'20h',fixo:true});
   }
 }

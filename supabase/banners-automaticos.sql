@@ -1,6 +1,6 @@
 -- Banners automáticos (os que o site já gerava sozinho) passam a aparecer no painel,
 -- com liga/desliga e edição de título, descrição e foto. A data continua automática
--- (próxima quarta, próximo domingo, primeiro domingo do mês para a Santa Ceia).
+-- (próxima quarta, próximo domingo, segundo domingo do mês para a Santa Ceia).
 -- Rodar uma vez no SQL Editor do Supabase, depois do banners.sql.
 
 alter table public.banners add column if not exists auto text unique;
